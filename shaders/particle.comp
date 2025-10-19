@@ -1,1 +1,64 @@
-/* Compute Shader for Particle System */
+#version 430
+
+layout(local_size_x = 256) in;
+
+struct Particle {
+    vec4 pos;   // xyz + padding
+    vec4 speed; // xyz + padding
+    vec2 life;  // age, ageMax
+    vec2 pad;   // padding
+};
+
+layout(std430, binding = 0) buffer Particles {
+    Particle particles[];
+};
+
+uniform float dt;           // delta time en secondes
+uniform int numParticles;   // nombre total de particules
+
+float rnd(float seed) {
+    return fract(sin(seed) * 43758.5453123);
+}
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= uint(numParticles)) return;
+
+    Particle p = particles[id];
+
+    // Gravité
+    const float GRAVITY = 9.81;
+    p.speed.z -= GRAVITY * dt;
+
+    // Intégration simple (Euler)
+    p.pos.xyz += p.speed.xyz * dt;
+
+    // Collision avec le sol z = 0
+    if (p.pos.z < 0.0) {
+        p.pos.z = 0.0;
+        p.speed.z = -0.6 * p.speed.z;
+        p.speed.x *= 0.98;
+        p.speed.y *= 0.98;
+    }
+
+    // Age
+    p.life.x += dt;
+
+    // Réinitialisation si la particule est morte
+    if (p.life.x >= p.life.y) {
+        // pseudo-random basé sur l'id et dt
+        float seed = float(id) * 12.9898 + dt * 1000.0;
+        float a = rnd(seed) * 6.28318530718; // angle 0..2pi
+        float norm = rnd(seed + 1.0) * 0.5;  // vitesse entre 0..0.5
+        float zspeed = 5.0 * rnd(seed + 2.0);
+
+        p.pos = vec4(0.0, 0.0, 0.0, 0.0);
+        p.speed = vec4(norm * cos(a), norm * sin(a), zspeed, 0.0);
+        p.life.x = 0.0;
+        p.life.y = 1.0 + 2.0 * rnd(seed + 3.0);
+        p.pad = vec2(0.0);
+    }
+
+    particles[id] = p;
+}
+

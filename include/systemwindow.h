@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 
 #include "particle.h"
+#include <vector>
 
 class ParticleSystemWindow : public OpenGLWindow {
 public:
@@ -16,11 +17,7 @@ public:
 
     void initialize() override;
     void render() override;
-    ~ParticleSystemWindow()
-    {
-        delete program;
-        delete texture;
-    }
+    ~ParticleSystemWindow();
 
 
 private:
@@ -30,6 +27,10 @@ private:
     QOpenGLBuffer vbo;
 
     QOpenGLShaderProgram* program = nullptr;
+    QOpenGLShaderProgram* computeProgram = nullptr; // programme séparé pour le compute shader
+
+    // SSBO pour stocker les particules sur le GPU
+    GLuint ssbo = 0;
 
     GLint matrixUniform = -1;
 
