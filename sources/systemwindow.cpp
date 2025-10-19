@@ -62,6 +62,9 @@ void ParticleSystemWindow::initialize() {
 
     glEnable(GL_PROGRAM_POINT_SIZE);
     glPointSize(5.0f);
+
+    // on démarre le timer pour le delta-time
+    m_timer.start();
 }
 
 void ParticleSystemWindow::render() {
@@ -71,17 +74,23 @@ void ParticleSystemWindow::render() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glClearColor(1.f, 1.0f, 1.0f, 1.0f);
 
+    // on calcule le delta-time
+    qint64 ms = m_timer.restart();
+    float dt = ms / 1000.0f; // seconds
+    // on limite le dt pour éviter les gros sauts (ex : si on change de fenêtre)
+    if (dt > 0.05f) dt = 0.05f;
+
     particlePositions.clear();
     particlePositions.reserve(numParticles * 3);
     for (auto& p : particles) {
-        p.animate();
+        p.animate(dt);
         particlePositions.push_back(p.pos.x());
         particlePositions.push_back(p.pos.y());
         particlePositions.push_back(p.pos.z());
     }
 
     vbo.bind();
-    vbo.allocate(particlePositions.data(), particlePositions.size() * sizeof(GLfloat) * 3);
+    vbo.allocate(particlePositions.data(), particlePositions.size() * sizeof(GLfloat));
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(0);
 
@@ -101,5 +110,3 @@ void ParticleSystemWindow::render() {
     if (texture) texture->release();
     program->release();
 }
-
-

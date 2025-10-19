@@ -6,6 +6,7 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLBuffer>
 #include <QOpenGLTexture>
+#include <QElapsedTimer>
 
 #include "particle.h"
 
@@ -35,6 +36,8 @@ private:
     const int numParticles = 2000;
 
     QOpenGLTexture* texture = nullptr;
+
+    QElapsedTimer m_timer; // timer pour le delta-time
 };
 
 
